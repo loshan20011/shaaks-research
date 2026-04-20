@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ZeroShield K8s — Multi-Layer Zero Trust for Kubernetes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #050a0f;
+      --bg2:       #080f17;
+      --panel:     #0a1520;
+      --border:    #0d2035;
+      --accent:    #00d4ff;
+      --accent2:   #00ff88;
+      --accent3:   #ff4c6a;
+      --text:      #c8daea;
+      --muted:     #4a6a80;
+      --mono:      'Share Tech Mono', monospace;
+      --head:      'Rajdhani', sans-serif;
+      --body:      'Inter', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 15px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content:'';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px;
+      height: 60px;
+      background: rgba(5,10,15,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-brand {
+      font-family: var(--head);
+      font-size: 18px; font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .nav-brand span { color: var(--accent2); }
+    nav ul { list-style: none; display: flex; gap: 28px; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 13px; letter-spacing: 1px; font-family: var(--mono); transition: color .2s; }
+    nav a:hover { color: var(--accent); }
+
+    /* ── SECTIONS ── */
+    section { position: relative; z-index: 1; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 40px 80px;
+      position: relative;
+    }
+    .hero-badge {
+      display: inline-block;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--accent2); border: 1px solid var(--accent2);
+      padding: 4px 14px; border-radius: 2px;
+      letter-spacing: 3px; margin-bottom: 28px;
+      animation: fadeSlide .8s ease both;
+    }
+    .hero h1 {
+      font-family: var(--head);
+      font-size: clamp(36px, 6vw, 80px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      color: #fff;
+      max-width: 900px;
+      animation: fadeSlide .9s .1s ease both;
+    }
+    .hero h1 em { color: var(--accent); font-style: normal; }
+    .hero-sub {
+      max-width: 620px;
+      margin: 24px auto 0;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 300;
+      animation: fadeSlide 1s .2s ease both;
+    }
+    .hero-stats {
+      display: flex; gap: 48px; justify-content: center;
+      margin: 56px 0 48px;
+      animation: fadeSlide 1s .3s ease both;
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: var(--head); font-size: 40px; font-weight: 700;
+      color: var(--accent); display: block;
+    }
+    .stat-label { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+
+    .hero-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,212,255,.06) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%,-50%);
+      pointer-events: none;
+    }
+
+    /* ── TERMINAL BLOCK ── */
+    .terminal {
+      background: #020810;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 20px 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: left;
+      animation: fadeSlide 1s .4s ease both;
+    }
+    .terminal-bar {
+      display: flex; gap: 7px; margin-bottom: 16px;
+    }
+    .terminal-bar span {
+      width: 12px; height: 12px; border-radius: 50%;
+    }
+    .terminal-bar .r { background: #ff5f57; }
+    .terminal-bar .y { background: #febc2e; }
+    .terminal-bar .g { background: #28c840; }
+    .t-line { margin: 4px 0; }
+    .t-cmd { color: var(--accent2); }
+    .t-out { color: var(--muted); }
+    .t-ok  { color: var(--accent); }
+    .t-err { color: var(--accent3); }
+    .t-dim { color: #2a4a60; }
+    .cursor { animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── CONTAINERS ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 40px; }
+    .section-pad { padding: 100px 0; }
+
+    /* ── SECTION HEADER ── */
+    .section-label {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+      color: var(--accent); text-transform: uppercase; margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: var(--head); font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700; color: #fff; margin-bottom: 16px;
+    }
+    .section-desc { color: var(--muted); max-width: 600px; font-weight: 300; }
+
+    hr.divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    /* ── ABOUT ── */
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+      align-items: center; margin-top: 56px;
+    }
+    .about-text p { color: var(--muted); margin-bottom: 16px; font-weight: 300; }
+    .about-highlight {
+      border-left: 3px solid var(--accent);
+      padding: 12px 20px;
+      background: rgba(0,212,255,.04);
+      margin: 24px 0;
+      font-family: var(--mono); font-size: 13px;
+      color: var(--text);
+    }
+    .env-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px;
+    }
+    .env-panel h4 {
+      font-family: var(--head); font-weight: 600;
+      color: var(--accent); font-size: 14px;
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    .env-row {
+      display: flex; justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono); font-size: 13px;
+    }
+    .env-row:last-child { border-bottom: none; }
+    .env-key { color: var(--muted); }
+    .env-val { color: var(--accent2); }
+
+    /* ── PHASES ── */
+    .phases-grid {
+      display: grid; grid-template-columns: repeat(5,1fr); gap: 16px;
+      margin-top: 56px;
+    }
+    .phase-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 6px; padding: 24px 18px;
+      text-align: center;
+      transition: border-color .25s, transform .25s;
+      cursor: default;
+    }
+    .phase-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+    .phase-num {
+      font-family: var(--head); font-size: 32px; font-weight: 700;
+      color: rgba(0,212,255,.15); display: block; margin-bottom: 12px;
+    }
+    .phase-card h4 {
+      font-family: var(--head); font-size: 15px; font-weight: 600;
+      color: #fff; margin-bottom: 8px;
+    }
+    .phase-card p { font-size: 13px; color: var(--muted); }
+
+    /* ── LAYERS ── */
+    .layers-list { margin-top: 56px; display: flex; flex-direction: column; gap: 16px; }
+    .layer-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 28px 32px;
+      display: grid; grid-template-columns: 220px 1fr 1fr;
+      gap: 24px; align-items: center;
+      transition: border-color .25s;
+    }
+    .layer-card:hover { border-color: var(--accent); }
+    .layer-tool {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .layer-icon {
+      width: 44px; height: 44px; border-radius: 8px;
+      background: rgba(0,212,255,.08); border: 1px solid rgba(0,212,255,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .layer-name { font-family: var(--head); font-size: 16px; font-weight: 600; color: #fff; }
+    .layer-tool-name { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-top: 2px; }
+    .layer-fn { font-size: 13px; color: var(--muted); }
+    .layer-badge {
+      display: inline-block;
+      background: rgba(0,255,136,.08); border: 1px solid rgba(0,255,136,.25);
+      color: var(--accent2); font-family: var(--mono); font-size: 11px;
+      padding: 4px 10px; border-radius: 3px; margin-bottom: 6px;
+    }
+    .layer-coverage { font-size: 13px; color: var(--muted); }
+
+    /* ── ATTACKS ── */
+    .attacks-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-top: 56px; }
+    .attack-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 28px; position: relative; overflow: hidden;
+      transition: border-color .25s;
+    }
+    .attack-card:hover { border-color: var(--accent3); }
+    .attack-num {
+      position: absolute; top: -10px; right: 16px;
+      font-family: var(--head); font-size: 72px; font-weight: 700;
+      color: rgba(255,76,106,.06);
+      line-height: 1;
+    }
+    .attack-label {
+      font-family: var(--mono); font-size: 11px; color: var(--accent3);
+      letter-spacing: 2px; margin-bottom: 12px; text-transform: uppercase;
+    }
+    .attack-card h4 {
+      font-family: var(--head); font-size: 18px; font-weight: 600;
+      color: #fff; margin-bottom: 12px;
+    }
+    .attack-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .attack-result {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px;
+      color: var(--accent2);
+      padding: 10px 14px;
+      background: rgba(0,255,136,.05);
+      border: 1px solid rgba(0,255,136,.15);
+      border-radius: 4px;
+    }
+    .attack-result::before { content: '✓'; font-size: 14px; }
+
+    /* ── POLICIES ── */
+    .policies-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-top: 56px; }
+    .policy-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 24px;
+      transition: border-color .25s;
+    }
+    .policy-card:hover { border-color: var(--accent); }
+    .policy-tag {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--accent); letter-spacing: 2px; margin-bottom: 10px;
+    }
+    .policy-card h4 {
+      font-family: var(--head); font-size: 16px; font-weight: 600;
+      color: #fff; margin-bottom: 8px;
+    }
+    .policy-card p { font-size: 13px; color: var(--muted); }
+
+    /* ── MTTD ── */
+    .mttd-section { background: var(--bg2); }
+    .mttd-inner { padding: 100px 0; }
+    .mttd-bars { margin-top: 56px; display: flex; flex-direction: column; gap: 14px; }
+    .mttd-row { display: flex; align-items: center; gap: 16px; }
+    .mttd-run { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 52px; text-align: right; }
+    .mttd-bar-wrap { flex: 1; background: rgba(255,255,255,.03); border-radius: 3px; height: 28px; position: relative; overflow: hidden; }
+    .mttd-bar {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, var(--accent) 0%, rgba(0,212,255,.4) 100%);
+      position: relative;
+      transition: width 1.2s ease;
+    }
+    .mttd-val {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.6);
+    }
+    .mttd-avg-line {
+      position: absolute; top: 0; bottom: 0; width: 2px;
+      background: var(--accent3); opacity: .6;
+    }
+    .mttd-note {
+      margin-top: 20px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .mttd-note::before { content: ''; display: inline-block; width: 20px; height: 2px; background: var(--accent3); }
+
+    /* ── VISION ── */
+    .vision-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+      margin-top: 56px; align-items: start;
+    }
+    .vision-text p { color: var(--muted); margin-bottom: 16px; font-weight: 300; }
+    .vision-items { display: flex; flex-direction: column; gap: 16px; }
+    .vision-item {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 6px; padding: 20px 24px;
+      display: flex; gap: 16px; align-items: flex-start;
+    }
+    .vision-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); margin-top: 6px; flex-shrink: 0;
+    }
+    .vision-item h5 { font-family: var(--head); font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .vision-item p { font-size: 13px; color: var(--muted); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 48px 40px;
+      text-align: center;
+    }
+    footer .footer-brand {
+      font-family: var(--head); font-size: 22px; font-weight: 700;
+      color: var(--accent); letter-spacing: 3px;
+    }
+    footer p { color: var(--muted); font-size: 13px; margin-top: 12px; }
+    footer .footer-links { display: flex; justify-content: center; gap: 32px; margin-top: 20px; }
+    footer a { color: var(--muted); text-decoration: none; font-size: 13px; font-family: var(--mono); transition: color .2s; }
+    footer a:hover { color: var(--accent); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .phases-grid { grid-template-columns: repeat(3,1fr); }
+      .attacks-grid, .policies-grid { grid-template-columns: 1fr; }
+      .about-grid, .vision-grid { grid-template-columns: 1fr; }
+      .layer-card { grid-template-columns: 1fr; }
+      .hero-stats { gap: 28px; }
+      nav ul { display: none; }
+    }
+    @media (max-width: 600px) {
+      .phases-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Zero<span>Shield</span> K8s</div>
+  <ul>
+    <li><a href="#about">About</a></li>
+    <li><a href="#methodology">Methodology</a></li>
+    <li><a href="#layers">Layers</a></li>
+    <li><a href="#attacks">Attacks</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#vision">Vision</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-glow"></div>
+  <div class="hero-badge">Research · Cloud-Native Security</div>
+  <h1>A <em>Multi-Layer</em> Zero Trust Framework for Kubernetes</h1>
+  <p class="hero-sub">Assessing effectiveness and scalability of integrated security layers in cloud-native environments — from workload identity to runtime anomaly detection.</p>
+
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-num">5</span><span class="stat-label">Security Layers</span></div>
+    <div class="stat"><span class="stat-num">7</span><span class="stat-label">Namespaces</span></div>
+    <div class="stat"><span class="stat-num">3</span><span class="stat-label">Attack Simulations</span></div>
+    <div class="stat"><span class="stat-num">10</span><span class="stat-label">MTTD Runs</span></div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="t-line"><span class="t-cmd">$</span> kubectl get pods -n test-app</div>
+    <div class="t-line t-ok">NAME&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;READY&nbsp;&nbsp;STATUS&nbsp;&nbsp;&nbsp;RESTARTS&nbsp;&nbsp;AGE</div>
+    <div class="t-line t-out">nginx-test-pod&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1/1&nbsp;&nbsp;&nbsp;&nbsp;Running&nbsp;&nbsp;0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;4m</div>
+    <div class="t-line t-out">curl-pod&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1/1&nbsp;&nbsp;&nbsp;&nbsp;Running&nbsp;&nbsp;0&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;4m</div>
+    <div class="t-line t-dim">&nbsp;</div>
+    <div class="t-line"><span class="t-cmd">$</span> kubectl apply -f layer-shaki/bad-pod.yaml</div>
+    <div class="t-line t-err">Error: admission webhook "validate.kyverno.svc-fail" denied the request</div>
+    <div class="t-line t-err">block-hardcoded-secrets: Hardcoded secrets are not allowed.</div>
+    <div class="t-line t-dim">&nbsp;</div>
+    <div class="t-line"><span class="t-cmd">$</span> <span class="cursor">_</span></div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ABOUT -->
+<section class="section-pad" id="about">
+  <div class="container">
+    <div class="section-label">01 / Overview</div>
+    <h2 class="section-title">What Is ZeroShield K8s?</h2>
+    <p class="section-desc">A research-grade framework that integrates multiple industry-standard open-source security tools into a unified Zero Trust Architecture for Kubernetes clusters.</p>
+
+    <div class="about-grid reveal">
+      <div class="about-text">
+        <p>Modern Kubernetes deployments face layered threats — from developer misconfigurations that expose hardcoded credentials, to lateral movement across namespaces, to runtime exploits that execute shells inside live containers. No single security tool covers all of these vectors.</p>
+        <p>ZeroShield K8s proposes and evaluates a <strong style="color:#fff">multi-layer Zero Trust Architecture</strong> that stacks complementary tools — each responsible for a distinct security domain — into a coherent, measurable framework.</p>
+        <div class="about-highlight">
+          "Never trust, always verify" — applied at every layer of the Kubernetes stack, from pod identity to kernel-level syscalls.
+        </div>
+        <p>The framework was deployed on a real AWS EC2 instance, subjected to three realistic attack scenarios, and measured using concrete metrics including Mean Time To Detect (MTTD) across 10 repeated runs.</p>
+      </div>
+      <div class="env-panel">
+        <h4>Experimental Environment</h4>
+        <div class="env-row"><span class="env-key">Cloud Provider</span><span class="env-val">AWS EC2</span></div>
+        <div class="env-row"><span class="env-key">Instance Type</span><span class="env-val">t3.medium</span></div>
+        <div class="env-row"><span class="env-key">vCPUs</span><span class="env-val">4 vCPUs</span></div>
+        <div class="env-row"><span class="env-key">RAM</span><span class="env-val">15 GB</span></div>
+        <div class="env-row"><span class="env-key">OS</span><span class="env-val">Ubuntu 24.04.4 LTS</span></div>
+        <div class="env-row"><span class="env-key">Kubernetes</span><span class="env-val">k3s v1.34.5</span></div>
+        <div class="env-row"><span class="env-key">Cluster Mode</span><span class="env-val">Single-node</span></div>
+        <div class="env-row"><span class="env-key">Namespaces</span><span class="env-val">7 isolated</span></div>
+        <div class="env-row"><span class="env-key">Test Pods</span><span class="env-val">Nginx + curl</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- METHODOLOGY -->
+<section class="section-pad" id="methodology">
+  <div class="container">
+    <div class="section-label">02 / Methodology</div>
+    <h2 class="section-title">Five-Phase Research Process</h2>
+    <p class="section-desc">Each phase was carefully designed to isolate variables and produce reproducible, measurable results.</p>
+
+    <div class="phases-grid reveal">
+      <div class="phase-card">
+        <span class="phase-num">01</span>
+        <h4>Cluster Setup</h4>
+        <p>Provisioning the AWS EC2 environment and deploying k3s as a single-node cluster with dedicated namespaces.</p>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">02</span>
+        <h4>Security Layer Installation</h4>
+        <p>Installing SPIFFE/SPIRE, Cilium, Kyverno, HashiCorp Vault, and Falco across 7 isolated namespaces.</p>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">03</span>
+        <h4>Policy Configuration</h4>
+        <p>Defining and applying three foundational Zero Trust policies: default-deny network, DNS allow, and secret validation.</p>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">04</span>
+        <h4>Attack Simulation</h4>
+        <p>Executing three distinct attack vectors against the hardened cluster and observing layer-by-layer responses.</p>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">05</span>
+        <h4>Metric Collection</h4>
+        <p>Recording MTTD, drop counts, and admission responses across 10 repeated runs for statistical validity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- LAYERS -->
+<section class="section-pad" id="layers">
+  <div class="container">
+    <div class="section-label">03 / Architecture</div>
+    <h2 class="section-title">Five Security Layers</h2>
+    <p class="section-desc">Each layer targets a different threat domain. Together, they form a defence-in-depth posture with no single point of failure.</p>
+
+    <div class="layers-list reveal">
+
+      <div class="layer-card">
+        <div class="layer-tool">
+          <div class="layer-icon">🔐</div>
+          <div>
+            <div class="layer-name">Workload Identity</div>
+            <div class="layer-tool-name">SPIFFE / SPIRE</div>
+          </div>
+        </div>
+        <div class="layer-fn">
+          <div class="layer-badge">ZTA Function</div>
+          <div class="layer-coverage">Cryptographic workload identity using short-lived SVIDs (SPIFFE Verifiable Identity Documents). Bootstraps mutual TLS between services without relying on IP or hostname trust.</div>
+        </div>
+        <div>
+          <div class="layer-badge" style="color:var(--accent);border-color:rgba(0,212,255,.25);background:rgba(0,212,255,.05)">Coverage</div>
+          <div class="layer-coverage">Identity verification, mTLS bootstrapping across all workloads.</div>
+        </div>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-tool">
+          <div class="layer-icon">🕸️</div>
+          <div>
+            <div class="layer-name">Network Security</div>
+            <div class="layer-tool-name">Cilium</div>
+          </div>
+        </div>
+        <div class="layer-fn">
+          <div class="layer-badge">ZTA Function</div>
+          <div class="layer-coverage">L3/L4 network policy enforcement using eBPF-based kernel-level traffic control. Implements default-deny with explicit allow-lists per namespace and pod label.</div>
+        </div>
+        <div>
+          <div class="layer-badge" style="color:var(--accent);border-color:rgba(0,212,255,.25);background:rgba(0,212,255,.05)">Coverage</div>
+          <div class="layer-coverage">Micro-segmentation, lateral movement prevention between namespaces.</div>
+        </div>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-tool">
+          <div class="layer-icon">🛡️</div>
+          <div>
+            <div class="layer-name">Admission Control</div>
+            <div class="layer-tool-name">Kyverno</div>
+          </div>
+        </div>
+        <div class="layer-fn">
+          <div class="layer-badge">ZTA Function</div>
+          <div class="layer-coverage">Policy-as-code validation at the Kubernetes API admission stage. Intercepts and blocks non-compliant pod specifications before they are scheduled.</div>
+        </div>
+        <div>
+          <div class="layer-badge" style="color:var(--accent);border-color:rgba(0,212,255,.25);background:rgba(0,212,255,.05)">Coverage</div>
+          <div class="layer-coverage">Pre-deployment secret validation, image policy enforcement.</div>
+        </div>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-tool">
+          <div class="layer-icon">🔑</div>
+          <div>
+            <div class="layer-name">Secret Management</div>
+            <div class="layer-tool-name">HashiCorp Vault</div>
+          </div>
+        </div>
+        <div class="layer-fn">
+          <div class="layer-badge">ZTA Function</div>
+          <div class="layer-coverage">Centralized dynamic secret injection with least-privilege access policies. Eliminates static credentials from pod manifests and environment variables entirely.</div>
+        </div>
+        <div>
+          <div class="layer-badge" style="color:var(--accent);border-color:rgba(0,212,255,.25);background:rgba(0,212,255,.05)">Coverage</div>
+          <div class="layer-coverage">Eliminates hardcoded credentials, enforces automatic secret rotation.</div>
+        </div>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-tool">
+          <div class="layer-icon">👁️</div>
+          <div>
+            <div class="layer-name">Runtime Security</div>
+            <div class="layer-tool-name">Falco</div>
+          </div>
+        </div>
+        <div class="layer-fn">
+          <div class="layer-badge">ZTA Function</div>
+          <div class="layer-coverage">Kernel-level syscall tracing and anomaly detection via eBPF rules. Continuously monitors running pods for unexpected behaviour patterns in real time.</div>
+        </div>
+        <div>
+          <div class="layer-badge" style="color:var(--accent);border-color:rgba(0,212,255,.25);background:rgba(0,212,255,.05)">Coverage</div>
+          <div class="layer-coverage">Post-deployment threat detection: shell access, privilege escalation attempts.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- POLICIES -->
+<section class="section-pad" id="policies">
+  <div class="container">
+    <div class="section-label">04 / Policies</div>
+    <h2 class="section-title">Three Foundational Policies</h2>
+    <p class="section-desc">Three core policies enforce Zero Trust defaults across the entire cluster, acting as the baseline from which all workload-specific permissions are granted.</p>
+
+    <div class="policies-grid reveal">
+      <div class="policy-card">
+        <div class="policy-tag">NetworkPolicy · Kubernetes</div>
+        <h4>Default Deny</h4>
+        <p>A cluster-wide NetworkPolicy that blocks all ingress and egress traffic by default for every pod in the <code style="color:var(--accent2);font-family:var(--mono)">test-app</code> namespace. Zero implicit trust.</p>
+      </div>
+      <div class="policy-card">
+        <div class="policy-tag">NetworkPolicy · Cilium</div>
+        <h4>DNS Allow</h4>
+        <p>A targeted Cilium NetworkPolicy that carves out an exception for UDP/TCP port 53 egress to <code style="color:var(--accent2);font-family:var(--mono)">kube-system</code>, enabling DNS resolution while preserving the deny-all baseline.</p>
+      </div>
+      <div class="policy-card">
+        <div class="policy-tag">ClusterPolicy · Kyverno</div>
+        <h4>Secret Validation</h4>
+        <p>A Kyverno ClusterPolicy that intercepts pod creation requests and rejects any pod manifest containing plaintext secrets in environment variables, enforcing Vault-backed credential patterns.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ATTACKS -->
+<section class="section-pad" id="attacks">
+  <div class="container">
+    <div class="section-label">05 / Attack Simulations</div>
+    <h2 class="section-title">Three Real-World Attack Vectors</h2>
+    <p class="section-desc">Each attack simulates a realistic threat scenario. Results demonstrate how different layers of the framework intercept threats at different stages.</p>
+
+    <div class="attacks-grid reveal">
+      <div class="attack-card">
+        <span class="attack-num">1</span>
+        <div class="attack-label">Attack Vector</div>
+        <h4>Hardcoded Secret Injection</h4>
+        <p>An attacker (or misconfigured developer) deploys a pod manifest containing a plaintext API token directly in an environment variable. Simulates insider threat or CI/CD misconfiguration.</p>
+        <p style="font-size:13px;color:var(--muted);"><strong style="color:var(--text)">Blocked by:</strong> Kyverno admission webhook — the pod is rejected at the API server before it is ever scheduled. The disallow-plain-secrets rule fires immediately.</p>
+        <div class="attack-result">Blocked at admission — pod never scheduled</div>
+      </div>
+
+      <div class="attack-card">
+        <span class="attack-num">2</span>
+        <div class="attack-label">Attack Vector</div>
+        <h4>Lateral Movement via Attacker Pod</h4>
+        <p>An attacker-controlled curl/nginx pod attempts to communicate with a restricted internal service across namespace boundaries — a classic post-breach lateral movement attempt.</p>
+        <p style="font-size:13px;color:var(--muted);"><strong style="color:var(--text)">Blocked by:</strong> Cilium's eBPF kernel-level enforcement of the default-deny policy. All unauthorised cross-namespace TCP SYN packets are dropped and logged in real time.</p>
+        <div class="attack-result">All traffic dropped — policy-verdict: DROPPED</div>
+      </div>
+
+      <div class="attack-card">
+        <span class="attack-num">3</span>
+        <div class="attack-label">Attack Vector</div>
+        <h4>Runtime Shell Access</h4>
+        <p>An attacker gains initial access to a running container and executes <code style="color:var(--accent2);font-family:var(--mono)">exec /bin/bash</code> to perform reconnaissance — the most common post-exploitation technique.</p>
+        <p style="font-size:13px;color:var(--muted);"><strong style="color:var(--text)">Detected by:</strong> Falco's eBPF syscall monitoring. The anomalous shell execution pattern triggers a timestamped alert, enabling MTTD calculation across 10 repeated runs.</p>
+        <div class="attack-result">Detected — Falco alert triggered with timestamp</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- RESULTS / MTTD -->
+<section class="mttd-section" id="results">
+  <div class="container mttd-inner">
+    <div class="section-label">06 / Results</div>
+    <h2 class="section-title">Mean Time To Detect (MTTD)</h2>
+    <p class="section-desc">Falco's detection latency was measured across 10 consecutive attack runs. Lower is better. Average MTTD shown in red.</p>
+
+    <div class="mttd-bars reveal" id="mttdBars">
+      <!-- JS will render these -->
+    </div>
+    <div class="mttd-note">Average MTTD across all runs: ~59,413 ms (~59 seconds)</div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- VISION -->
+<section class="section-pad" id="vision">
+  <div class="container">
+    <div class="section-label">07 / Future Work</div>
+    <h2 class="section-title">What's Being Built Next</h2>
+    <p class="section-desc">The current research validates each security layer individually. The next phase integrates all five into a unified, single-command deployable platform.</p>
+
+    <div class="vision-grid reveal">
+      <div class="vision-text">
+        <p>Each of the five security layers — SPIFFE/SPIRE, Cilium, Kyverno, Vault, and Falco — has been validated in isolation and as a coordinated stack. The next phase of this research focuses on building a <strong style="color:#fff">unified control plane</strong> that manages all layers from a single interface.</p>
+        <p>The goal is to make Zero Trust Kubernetes security accessible without deep expertise in each individual tool — reducing the operational barrier to enterprise-grade cloud-native security.</p>
+        <p>This unified platform is currently under active development as the primary project deliverable.</p>
+      </div>
+      <div class="vision-items">
+        <div class="vision-item">
+          <div class="vision-dot"></div>
+          <div>
+            <h5>Unified Control Plane</h5>
+            <p>A single dashboard and CLI to manage policies, identity, secrets, and alerts across all five layers simultaneously.</p>
+          </div>
+        </div>
+        <div class="vision-item">
+          <div class="vision-dot" style="background:var(--accent2)"></div>
+          <div>
+            <h5>Automated Policy Generation</h5>
+            <p>Observe-and-learn mode that watches cluster traffic and proposes least-privilege policies automatically.</p>
+          </div>
+        </div>
+        <div class="vision-item">
+          <div class="vision-dot" style="background:var(--accent3)"></div>
+          <div>
+            <h5>Multi-Node Scalability Testing</h5>
+            <p>Extending the single-node proof-of-concept to a full multi-node production-grade cluster with horizontal scalability metrics.</p>
+          </div>
+        </div>
+        <div class="vision-item">
+          <div class="vision-dot" style="background:#ffaa00"></div>
+          <div>
+            <h5>Incident Response Integration</h5>
+            <p>Automated response playbooks triggered by Falco alerts — isolating, draining, or restarting compromised pods without human intervention.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">ZeroShield K8s</div>
+  <p>A Multi-Layer Zero Trust Security Framework for Kubernetes · Research Exhibition 2026</p>
+  <p style="margin-top:8px;font-family:var(--mono);font-size:12px;color:#2a4a60;">AWS EC2 · k3s · SPIFFE · Cilium · Kyverno · HashiCorp Vault · Falco</p>
+  <div class="footer-links">
+    <a href="#about">About</a>
+    <a href="#layers">Architecture</a>
+    <a href="#attacks">Simulations</a>
+    <a href="#results">Results</a>
+    <a href="#vision">Vision</a>
+  </div>
+</footer>
+
+<script>
+  // MTTD data from the paper
+  const mttdData = [173924, 80748, 38490, 21824, 31991, 91634, 57274, 28638, 83280, 66733];
+  const avg = Math.round(mttdData.reduce((a,b)=>a+b,0)/mttdData.length);
+  const max = Math.max(...mttdData);
+
+  const container = document.getElementById('mttdBars');
+  mttdData.forEach((val, i) => {
+    const pct = (val/max*100).toFixed(1);
+    const avgPct = (avg/max*100).toFixed(1);
+    container.innerHTML += `
+      <div class="mttd-row">
+        <div class="mttd-run">Run ${i+1}</div>
+        <div class="mttd-bar-wrap">
+          <div class="mttd-bar" style="width:${pct}%" data-pct="${pct}">
+            <div class="mttd-avg-line" style="left:${avgPct}%"></div>
+            <div class="mttd-val">${(val/1000).toFixed(1)}s</div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.1 });
+  revealEls.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
